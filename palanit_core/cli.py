@@ -129,6 +129,19 @@ def build_parser() -> argparse.ArgumentParser:
                     help="baseline file to write (default .palanit.lock.json)")
     pn.set_defaults(func=_cmd_pin)
 
+    from .review import run
+    review = sub.add_parser("review", help="compare two local MCP JSON exports",
+                            description="Compare two mcpServers maps or complete tools/list exports.")
+    review.add_argument("before")
+    review.add_argument("after")
+    review.add_argument("--fail-on-change", action="store_true", help="exit 1 for any difference")
+    review.set_defaults(func=run)
+
+    cbom = sub.add_parser("cbom", help="summarize declared CycloneDX crypto assets",
+                          description="Read CycloneDX JSON components. Inventory only, not certification.")
+    cbom.add_argument("file")
+    cbom.set_defaults(func=run)
+
     r = sub.add_parser("rules", help="list detection rules")
     r.set_defaults(func=_cmd_rules)
 
