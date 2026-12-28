@@ -201,3 +201,32 @@ Omit watch input paths to check common per-user JSON files and Codex TOML (Pytho
 Skills accepts UTF-8 files, directories or ZIPs up to 8 MiB and 512 entries. It reports review signals, including ordinary external links. A match does not establish malicious intent. No files are extracted. Inventory deltas count categories, not implementation security.
 
 Only supply contacts external services. Use public names only. It submits the ecosystem, package and version to PyPI or npm and OSV. Registry links are untrusted, provenance links are not signature verification, and an empty advisory list is not a safety guarantee. Single checks exit 1 for review signals or changes, 2 for incomplete input or lookup failures. For review use --fail-on-change to enable the gate.
+## Offline change review and post-quantum inventory (0.2.0)
+
+```sh
+palanit review approved.json candidate.json --fail-on-change
+palanit cbom cyclonedx.json
+```
+
+Compare two **trusted local exports from the same source**. Use JSON
+`mcpServers` maps or complete `tools` arrays (also inside JSON-RPC `result`).
+Merge all pages before review. Entries match by name. Order of entries and
+object keys is ignored, but argument order matters. Output includes entry
+names (keep those non-sensitive) and changed field names, never field values.
+Extension fields are grouped as `other`. No commands are executed or servers
+contacted. Review does not verify installed binaries, runtime behavior,
+publisher identity or the integrity of the supplied baseline.
+
+CBOM reads `components` and nested component lists in CycloneDX JSON.
+It classifies explicit algorithm names, such as RSA-2048, X25519, ML-KEM-768,
+ML-DSA-65 and SLH-DSA, and returns JSON pointers to the records.
+Review `migration_review` with system owners, especially where data must
+remain confidential for years. Examine `manual_review` and `other_asset`
+separately. This is a limited name inventory, not schema validation, a TLS
+test or a readiness score. No matches can mean missing evidence.
+See [NIST guidance](https://doi.org/10.6028/NIST.IR.8547) and
+[CycloneDX CBOM](https://cyclonedx.org/capabilities/cbom/).
+
+Both commands return JSON. Exit 0 means the report completed, 1 means
+a difference with `--fail-on-change`, 2 means input error. Limit: 16 MiB per file.
+The optional MCP integration requires Python 3.10+.
