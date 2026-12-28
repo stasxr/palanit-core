@@ -44,7 +44,10 @@ def _cmd_scan(args: argparse.Namespace) -> int:
 
     result = scan_files(paths, baseline=baseline)
 
-    if args.json:
+    if args.sarif:
+        from .insights import sarif
+        print(json.dumps(sarif(result)))
+    elif args.json:
         print(to_json(result))
     else:
         print(to_text(result, no_color=args.no_color))
@@ -55,6 +58,8 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         print(f"palanit: invalid --fail-on value {args.fail_on!r}", file=sys.stderr)
         return 2
 
+    if result.errors:
+        return 2
     top = result.max_severity()
     if top is not None and top >= threshold:
         return 1
@@ -112,6 +117,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("scan", help="scan one or more JSON files")
     s.add_argument("files", nargs="*", help="MCP config or tool manifest JSON file(s)")
+    from .insights import register
+    register(sub)
+    s.add_argument("--sarif", action="store_true", help="SARIF 2.1.0 without raw evidence")
     s.add_argument("--json", action="store_true", help="machine-readable JSON output")
     s.add_argument("--fail-on", default="HIGH", metavar="LEVEL",
                    help="exit 1 if any finding is at this severity or above "

@@ -19,7 +19,7 @@ jobs:
         run: |
           python tests/test_rules.py
           python tests/test_mcp_tools.py
-          python -m unittest discover -s tests -p test_review.py
+          python -m unittest discover -s tests -p 'test_*.py'
       - name: Self-scan the malicious sample (expect findings)
         run: |
           python -m palanit_core scan --sample --no-color || true

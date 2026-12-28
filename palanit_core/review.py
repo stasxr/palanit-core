@@ -140,7 +140,10 @@ def inventory(doc):
 def run(args):
     try:
         if args.command == "review":
-            report = compare(_read(args.before), _read(args.after))
+            from .insights import permissions
+            left, right = _read(args.before), _read(args.after)
+            report = compare(left, right)
+            report["declared_hint_changes"] = permissions(left, right)
             changed = any(report[k] for k in ("added", "removed", "changed"))
             status = int(args.fail_on_change and changed)
         else:

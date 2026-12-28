@@ -14,9 +14,9 @@ inputs:
     required: false
     default: "HIGH"
   version:
-    description: "palanit-core version to install (default: latest on PyPI)."
+    description: "palanit-core version to install (default: 0.3.0)."
     required: false
-    default: ""
+    default: "0.3.0"
   json:
     description: "Set to 'true' to also emit machine-readable JSON to the log."
     required: false
@@ -31,17 +31,27 @@ runs:
         python-version: "3.12"
     - name: Install Palanit Core
       shell: bash
+      env:
+        CORE_VERSION: ${{ inputs.version }}
       run: |
-        if [ -n "${{ inputs.version }}" ]; then
-          python -m pip install --quiet "palanit-core==${{ inputs.version }}"
-        else
-          python -m pip install --quiet palanit-core
-        fi
+        [[ "$CORE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
+        python -m pip install --quiet "palanit-core==$CORE_VERSION"
     - name: Scan
       shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        THRESHOLD: ${{ inputs.fail-on }}
+        SHOW_JSON: ${{ inputs.json }}
       run: |
         set -e
-        if [ "${{ inputs.json }}" = "true" ]; then
-          palanit scan ${{ inputs.files }} --json || true
+        read -ra patterns <<< "$INPUT_FILES"
+        files=()
+        for pattern in "${patterns[@]}"; do
+          while IFS= read -r path; do files+=("$path"); done < <(compgen -G "$pattern")
+        done
+        (( ${#files[@]} > 0 )) || exit 2
+        if [ "$SHOW_JSON" = true ]; then
+          palanit scan --json --fail-on "$THRESHOLD" -- "${files[@]}"
+        else
+          palanit scan --no-color --fail-on "$THRESHOLD" -- "${files[@]}"
         fi
-        palanit scan ${{ inputs.files }} --fail-on "${{ inputs.fail-on }}" --no-color
