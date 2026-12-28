@@ -30,6 +30,7 @@ def tool_hash(t: ToolDef) -> str:
     """SHA-256 over the canonical, declared definition a client would trust:
     the name, the description and the input schema."""
     payload = {"name": t.name, "description": t.description, "schema": t.schema or {}}
+    payload.update(t.declarations)
     canon = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canon.encode("utf-8")).hexdigest()
 

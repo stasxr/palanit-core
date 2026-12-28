@@ -13,6 +13,7 @@ class ToolDef:
     schema: dict[str, Any] | None = None
     server: str = ""
     path: str = ""  # JSON pointer-ish path for reporting
+    declarations: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -112,6 +113,7 @@ def _tool_from(tool: dict[str, Any], server: str = "", path: str = "") -> ToolDe
         name=_as_str(tool.get("name")),
         description=_as_str(tool.get("description")),
         schema=schema if isinstance(schema, dict) else None,
+        declarations={k: tool[k] for k in ("annotations", "outputSchema", "execution") if k in tool},
         server=server,
         path=path,
     )
