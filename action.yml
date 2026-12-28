@@ -14,9 +14,9 @@ inputs:
     required: false
     default: "HIGH"
   version:
-    description: "palanit-core version to install (default: 0.3.0)."
+    description: "palanit-core version to install (default: 0.4.0)."
     required: false
-    default: "0.3.0"
+    default: "0.4.0"
   json:
     description: "Set to 'true' to also emit machine-readable JSON to the log."
     required: false

@@ -313,10 +313,30 @@ def run(args):
             )
         elif args.command == "supply":
             report = supply(args.ecosystem, args.name, args.release)
-            status = int(bool(report["advisories"]))
+            from .release_review import enrich
+
+            enrich(args, report)
+            status = int(bool(report["advisories"] or report.get("review_signals")))
         else:
-            before, after = [inventory(_read(p)) for p in (args.before, args.after)]
+            from .release_review import migration
+
+            candidate = _read(args.after)
+            before, after = inventory(_read(args.before)), inventory(candidate)
+            work = migration(candidate)
+            for item, asset in zip(work, after["assets"]):
+                item.update(asset)
+                item["next_step"] = (
+                    "renew_certificate"
+                    if item.get("expiry") in ("expired", "due_90d")
+                    else "assign_migration_review"
+                    if item["category"] == "migration_review"
+                    else "confirm_inventory"
+                    if item.get("expiry") == "unknown"
+                    or item["category"] == "manual_review"
+                    else "track"
+                )
             report = {
+                "work_queue": work,
                 "before": before["counts"],
                 "after": after["counts"],
                 "delta": {
@@ -363,6 +383,10 @@ def register(sub):
     p.add_argument("ecosystem", choices=["npm", "PyPI"])
     p.add_argument("name")
     p.add_argument("release")
+    p.add_argument(
+        "--previous", help="compare registry declarations against this release"
+    )
+    p.add_argument("--expect-github", help="expected owner/repo for public metadata")
     p.set_defaults(func=run)
     p = sub.add_parser("cbom-diff", help="compare CycloneDX inventory categories")
     p.add_argument("before")

@@ -73,3 +73,58 @@ class Insights(unittest.TestCase):
         self.assertEqual(
             json.loads(self.cmd("cbom-diff", self.config, self.config)[1])["delta"], {}
         )
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_metadata(self):
+        from palanit_core.release_review import enrich
+        from argparse import Namespace
+
+        args = Namespace(
+            name="demo",
+            ecosystem="PyPI",
+            release="1.1",
+            previous="1.0",
+            expect_github="acme/demo",
+        )
+        previous = {
+            "publishers": ["GitHub/acme/demo/ci.yml"],
+            "repository": "acme/demo",
+            "attestation_advertised": True,
+            "dependencies": [],
+        }
+        current = dict(
+            previous, dependencies=["example"], publishers=["GitHub/other/demo/ci.yml"]
+        )
+        with patch(
+            "palanit_core.release_review.metadata", side_effect=[current, previous]
+        ):
+            report = {}
+            enrich(args, report)
+        self.assertIn("publisher_mismatch", report["review_signals"])
+        self.assertIn("dependencies_changed", report["review_signals"])
+        self.assertFalse(report["signature_verified"])
+
+    def test_cert(self):
+        from palanit_core.release_review import migration
+
+        doc = {
+            "components": [
+                {
+                    "components": [
+                        {
+                            "type": "cryptographic-asset",
+                            "cryptoProperties": {
+                                "assetType": "certificate",
+                                "certificateProperties": {
+                                    "notValidAfter": "2000-01-01T00:00:00Z"
+                                },
+                            },
+                        }
+                    ]
+                }
+            ]
+        }
+        row = migration(doc)[0]
+        self.assertEqual(row["component"], "/components/0")
+        self.assertEqual(row["expiry"], "expired")
