@@ -1,8 +1,8 @@
-import pytest
 from palanit_core import gate
 
 
 def test_npm_mismatch(monkeypatch, tmp_path):
+    import pytest
     pytest.importorskip("cryptography")
     artifact = tmp_path / "a.tgz"
     artifact.write_bytes(b"changed")
@@ -15,6 +15,7 @@ def test_npm_mismatch(monkeypatch, tmp_path):
 
 
 def test_publisher_namespace(monkeypatch, tmp_path):
+    import pytest
     pytest.importorskip("pypi_attestations")
     artifact = tmp_path / "demo-1.0.0.tar.gz"
     artifact.write_bytes(b"test")
