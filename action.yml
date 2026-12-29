@@ -14,14 +14,22 @@ inputs:
     required: false
     default: "HIGH"
   version:
-    description: "palanit-core version to install (default: 0.4.0)."
+    description: "palanit-core version to install (default: 0.5.0)."
     required: false
-    default: "0.4.0"
+    default: "0.5.0"
   json:
     description: "Set to 'true' to also emit machine-readable JSON to the log."
     required: false
     default: "false"
 
+  policy:
+    description: "Trusted JSON policy path, or fleet with PALANIT_DEVICE_TOKEN. Overrides fail-on."
+    required: false
+    default: ""
+  artifact:
+    description: "Local PyPI artifact required by the publisher policy."
+    required: false
+    default: ""
 runs:
   using: "composite"
   steps:
@@ -32,13 +40,18 @@ runs:
     - name: Install Palanit Core
       shell: bash
       env:
+        ARTIFACT: ${{ inputs.artifact }}
         CORE_VERSION: ${{ inputs.version }}
       run: |
         [[ "$CORE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
-        python -m pip install --quiet "palanit-core==$CORE_VERSION"
+        extra=""
+        if [[ -n "$ARTIFACT" ]]; then extra="[verify]"; fi
+        python -I -m pip install --quiet "palanit-core$extra==$CORE_VERSION"
     - name: Scan
       shell: bash
       env:
+        POLICY: ${{ inputs.policy }}
+        ARTIFACT: ${{ inputs.artifact }}
         INPUT_FILES: ${{ inputs.files }}
         THRESHOLD: ${{ inputs.fail-on }}
         SHOW_JSON: ${{ inputs.json }}
@@ -47,9 +60,19 @@ runs:
         read -ra patterns <<< "$INPUT_FILES"
         files=()
         for pattern in "${patterns[@]}"; do
+          previous=${#files[@]}
           while IFS= read -r path; do files+=("$path"); done < <(compgen -G "$pattern")
+          (( ${#files[@]} > previous )) || exit 2
         done
         (( ${#files[@]} > 0 )) || exit 2
+        if [[ -n "$POLICY" ]]; then
+          options=(--policy "$POLICY")
+          if [[ "$POLICY" == fleet ]]; then options=(--fleet); fi
+          if [[ -n "$ARTIFACT" ]]; then options+=(--package "$ARTIFACT"); fi
+          palanit gate "${options[@]}" -- "${files[@]}"
+          exit $?
+        fi
+        [[ -z "$ARTIFACT" ]] || exit 2
         if [ "$SHOW_JSON" = true ]; then
           palanit scan --json --fail-on "$THRESHOLD" -- "${files[@]}"
         else

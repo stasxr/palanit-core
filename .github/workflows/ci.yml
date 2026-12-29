@@ -20,6 +20,10 @@ jobs:
           python tests/test_rules.py
           python tests/test_mcp_tools.py
           python -m unittest discover -s tests -p 'test_*.py'
+      - name: Run pytest including policy gates
+        run: |
+          python -m pip install pytest
+          python -m pytest -q
       - name: Self-scan the malicious sample (expect findings)
         run: |
           python -m palanit_core scan --sample --no-color || true

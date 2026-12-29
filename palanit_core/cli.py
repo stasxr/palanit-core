@@ -153,6 +153,8 @@ def build_parser() -> argparse.ArgumentParser:
     r = sub.add_parser("rules", help="list detection rules")
     r.set_defaults(func=_cmd_rules)
 
+    from .gate import register
+    register(sub)
     v = sub.add_parser("version", help="print version")
     v.set_defaults(func=_cmd_version)
     return p
