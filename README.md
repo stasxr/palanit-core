@@ -259,3 +259,20 @@ The verifier uses PyPI provenance and Sigstore through pypi-attestations. Every 
 Set repository to an empty string for MCP-only checks. Use a protected policy file outside untrusted changes. In CI make the gate a required step before deployment. Exit 0 permits the next step, 1 blocks findings at or above the threshold, 2 stops on incomplete checks. Check every intended artifact and install the exact bytes verified.
 
 For centralized policy use `palanit gate --fleet mcp.json` with PALANIT_DEVICE_TOKEN from the device panel and a saved Fleet policy. Add --package for a required publisher. Each run reads current rules without uploading files. The GitHub Action accepts policy (path or fleet) and artifact inputs. Keep device secrets out of untrusted workflows.
+
+## Core 0.6.0 | Verify releases from three sources
+
+Install with Python 3.12. Download the artifact separately and verify it before installing it.
+
+```sh
+pip install 'palanit-core[verify]==0.6.0'
+palanit verify-package semver-7.7.2.tgz --repository npm:semver@7.7.2
+palanit verify-package example-1.0.0.tar.gz --repository gitlab:group/project
+palanit verify-package palanit_core-0.6.0-py3-none-any.whl --repository stasxr/palanit-core
+```
+
+npm checks the SHA-512 digest of the local tarball and the npm registry ECDSA signature for the exact name and version. Scoped names use npm:@scope/name@1.2.3. Only the pinned active registry key is accepted. Older signatures or key rotation may require manual review. This does not certify the author's identity.
+
+For GitLab CI, use a PyPI distribution with a GitLab Trusted Publisher attestation. Nested groups are supported. The verifier checks the expected provider and full project path. Arbitrary GitLab project archives are outside this check.
+
+The same identifiers work in the repository field of a local or Fleet policy. Pass --package to palanit gate with the corresponding file. Verification requires online registry access. A signature does not establish that package code is safe.

@@ -26,10 +26,17 @@ def read(url, token=None):
 
 
 def verify(path, repository):
-    from pypi_attestations import Distribution, Provenance, GitHubPublisher
+    if repository.startswith("npm:"):
+        from .npm_signature import verify_npm
+        return verify_npm(path, repository[4:], read)
+    from pypi_attestations import Distribution, Provenance, GitHubPublisher, GitLabPublisher
     from packaging.utils import parse_sdist_filename, parse_wheel_filename
 
-    if not re.fullmatch(r"[a-zA-Z0-9_-]+/[a-zA-Z0-9_.-]+", repository):
+    gitlab = repository.startswith("gitlab:")
+    expected = GitLabPublisher if gitlab else GitHubPublisher
+    if gitlab:
+        repository = repository[7:]
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)+", repository):
         raise ValueError("expected owner/repo")
     dist = Distribution.from_file(Path(path))
     parse = parse_wheel_filename if dist.name.endswith(".whl") else parse_sdist_filename
@@ -41,14 +48,14 @@ def verify(path, repository):
     count = 0
     for bundle in bundles:
         publisher = bundle.publisher
-        if not isinstance(publisher, GitHubPublisher) or publisher.repository != repository:
+        if not isinstance(publisher, expected) or publisher.repository != repository:
             raise ValueError("unexpected publisher")
         if not bundle.attestations:
             raise ValueError("empty bundle")
         for item in bundle.attestations:
             item.verify(publisher, dist)
             count += 1
-    return {"sha256": dist.digest, "repository": repository, "attestations": count}
+    return {"publisher": publisher.kind, "sha256": dist.digest, "repository": repository, "attestations": count}
 
 
 def run(args):
@@ -87,9 +94,9 @@ def run(args):
 
 
 def register(sub):
-    parser = sub.add_parser("verify-package", help="verify local PyPI artifact against GitHub publisher")
+    parser = sub.add_parser("verify-package", help="check PyPI publisher or npm registry signature")
     parser.add_argument("file")
-    parser.add_argument("--repository", required=True)
+    parser.add_argument("--repository", required=True, help="owner/repo, gitlab:group/project or npm:name@version")
     parser.set_defaults(func=run)
     gate = sub.add_parser("gate", help="enforce a trusted local or Fleet policy")
     group = gate.add_mutually_exclusive_group(required=True)

@@ -14,9 +14,9 @@ inputs:
     required: false
     default: "HIGH"
   version:
-    description: "palanit-core version to install (default: 0.5.0)."
+    description: "palanit-core version to install (default: 0.6.0)."
     required: false
-    default: "0.5.0"
+    default: "0.6.0"
   json:
     description: "Set to 'true' to also emit machine-readable JSON to the log."
     required: false
@@ -27,7 +27,7 @@ inputs:
     required: false
     default: ""
   artifact:
-    description: "Local PyPI artifact required by the publisher policy."
+    description: "Local PyPI or npm artifact required by the publisher policy."
     required: false
     default: ""
 runs:
