@@ -6,6 +6,10 @@
 
 **Scan MCP servers and AI-agent tool manifests for hidden risk — before an attacker finds it.**
 
+[Weekly Threat Report](https://palanit.com/registry/weekly/?utm_source=github) · [Request a free 20-minute MCP review](https://palanit.com/contact/?utm_source=github)
+
+[![Latest checked PyPI release](https://palanit.com/registry/pypi-palanit-core/badge.svg)](https://palanit.com/registry/pypi-palanit-core/?utm_source=badge)
+
 [Website](https://palanit.com) · [Docs](https://palanit.com/docs) · [Palanit OS (hosted)](https://palanit.com/products/os)
 
 [![PyPI](https://img.shields.io/pypi/v/palanit-core?color=5b8def)](https://pypi.org/project/palanit-core/)

@@ -51,6 +51,8 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         print(to_json(result))
     else:
         print(to_text(result, no_color=args.no_color))
+        if sys.stdout.isatty():
+            print("Monitor MCP changes with PALANIT OS: https://palanit.com/products/os/?utm_source=cli")
 
     try:
         threshold = Severity.parse(args.fail_on)
